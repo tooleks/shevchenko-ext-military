@@ -1,0 +1,21 @@
+{
+  "name": "shevchenko-ext-military",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:26",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "npm ci",
+  "customizations": {
+    "vscode": {
+      "extensions": ["anthropic.claude-code", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"],
+      "settings": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "debug.javascript.autoAttachFilter": "disabled"
+      }
+    }
+  }
+}
