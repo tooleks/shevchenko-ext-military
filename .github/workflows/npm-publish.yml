@@ -1,43 +1,76 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://docs.github.com/en/actions/publishing-packages/publishing-nodejs-packages
-
 name: Publish Node.js Package
 
 on:
+  workflow_dispatch:
   release:
-    types: [created]
+    types: [released]
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
       - name: Run tests
         run: |
           npm ci
+          npm run lint
           npm run build
           npm test
 
   publish-npm:
-    needs: build
+    needs: [build, publish-release-assets]
+    # Runs when publish-release-assets is skipped on a manual run, but not when it fails.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for npm trusted publishing (OIDC)
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Setup Node.js
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
           registry-url: https://registry.npmjs.org/
-      - name: Publish package
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+      - name: Stage package for publishing
         run: |
           npm ci
           npm run build
-          npm publish
+          npm stage publish
+
+  publish-release-assets:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build extension file
+        run: |
+          npm ci
+          npm run build
+          cd dist
+          sha256sum military-extension.mjs > military-extension.mjs.sha256
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/military-extension.mjs
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/military-extension.mjs dist/military-extension.mjs.sha256 --clobber
