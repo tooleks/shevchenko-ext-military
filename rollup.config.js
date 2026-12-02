@@ -47,4 +47,15 @@ export default [
       }),
     ],
   },
+  {
+    input: './src/shevchenko-ext-military.ts',
+    output: {
+      file: './dist/military-extension.mjs',
+      format: 'es',
+      banner: banner.trim(),
+      sourcemap: false,
+      inlineDynamicImports: true,
+    },
+    plugins: [json(), typescript({ tsconfig: './tsconfig.module.json' })],
+  },
 ];
