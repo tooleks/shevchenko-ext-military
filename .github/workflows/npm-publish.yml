@@ -42,7 +42,14 @@ jobs:
         run: |
           npm ci
           npm run build
-          npm stage publish
+          # npm requires an explicit dist-tag for prerelease versions (e.g. 1.0.0-beta.1 -> "beta").
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" == *-* ]]; then
+            TAG=$(echo "${VERSION#*-}" | cut -d. -f1)
+          else
+            TAG=latest
+          fi
+          npm stage publish --tag "$TAG"
 
   publish-release-assets:
     needs: build
