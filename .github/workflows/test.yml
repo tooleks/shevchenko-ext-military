@@ -1,0 +1,71 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Lint, build and run unit tests
+        run: |
+          npm ci
+          npx eslint ./src
+          npm run build
+          npm test
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build extension file
+        run: |
+          npm ci
+          npm run build
+      - name: Set up shevchenko.js Python example
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/py" && cd "$RUNNER_TEMP/py"
+          tag="$(gh release view --repo tooleks/shevchenko-js --json tagName -q .tagName)"
+          echo "shevchenko-js $tag"
+          gh release download "$tag" --repo tooleks/shevchenko-js --pattern 'shevchenko.wasm*'
+          sha256sum -c shevchenko.wasm.sha256
+          curl -fsSLO "https://raw.githubusercontent.com/tooleks/shevchenko-js/$tag/wasm/examples/python/shevchenko_wasm.py"
+          python3 -m venv .venv
+          .venv/bin/pip install "wasmtime>=25"
+      - name: Run Python example
+        run: PYTHONPATH="$RUNNER_TEMP/py" "$RUNNER_TEMP/py/.venv/bin/python" e2e/python_smoke.py dist/military-extension.mjs
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Build extension file
+        run: |
+          npm ci
+          npm run build
+      - name: Run Docker example
+        run: e2e/docker-smoke.sh dist/military-extension.mjs

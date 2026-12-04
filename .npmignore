@@ -23,3 +23,6 @@ typedoc.js
 # Data and logs
 *.csv
 *.log
+
+# E2E
+/e2e

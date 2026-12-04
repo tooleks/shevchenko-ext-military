@@ -118,7 +118,7 @@ Notes:
 Put `military-extension.mjs` in a directory. Mount this directory to `/app/extensions` in the container:
 
 ```bash
-docker run --name shevchenko -p 3000:3000 -v "$PWD/extensions":/app/extensions:ro -d tooleks/shevchenko
+docker run --pull always --name shevchenko -p 3000:3000 -v "$PWD/extensions":/app/extensions:ro -d tooleks/shevchenko
 ```
 
 Check that the server loaded the extension:
